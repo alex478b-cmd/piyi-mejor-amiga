@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carta con texto al ritmo de la música</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+  body {
+    background: radial-gradient(ellipse at bottom, #0b1d2b 0%, #000 100%);
+  }
+  #stars-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+
+  .contenido {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+  }
+
+  button {
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 18px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover { background-color: #45a049; }
+
+  .carta {
+    display: none;
+    margin-top: 30px;
+    width: 320px;
+    background: rgba(255,255,255,0.9);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    padding: 20px;
+    animation: fadeIn 0.6s ease-in-out;
+    color: #333;
+  }
+
+  .linea {
+    opacity: 0;
+    transition: opacity 0.5s ease-in;
+    margin: 8px 0;
+  }
+
+  .linea.visible { opacity: 1; }
+
+  @keyframes fadeIn {
+    from {opacity: 0; transform: scale(0.9);}
+    to   {opacity: 1; transform: scale(1);}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<div class="contenido">
+  <button id="mostrarCarta">Abrir mi carta especial</button>
+
+  <div class="carta" id="carta">
+    <!-- Aquí se irán añadiendo las líneas sincronizadas -->
+    <div id="lyricsContainer"></div>
+  </div>
+</div>
+
+<audio id="musicaFondo">
+  <source src="wave to earth - love. (sub español).mp3" type="audio/mpeg">
+  Tu navegador no soporta audio HTML5.
+</audio>
+
+<script>
+/* ======== Fondo de estrellas ======== */
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const numStars = 200;
+const stars = [];
+for (let i = 0; i < numStars; i++) {
+  stars.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    radius: Math.random() * 1.5 + 0.5,
+    dx: Math.random() * 0.6 + 0.3,
+    dy: Math.random() * 0.6 + 0.3
+  });
+}
+function animateStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'white';
+  stars.forEach(star => {
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    ctx.fill();
+    star.x += star.dx;
+    star.y += star.dy;
+    if (star.x > canvas.width || star.y > canvas.height) {
+      if (Math.random() < 0.5) {
+        star.x = -5;
+        star.y = Math.random() * canvas.height;
+      } else {
+        star.x = Math.random() * canvas.width;
+        star.y = -5;
+      }
+    }
+  });
+  requestAnimationFrame(animateStars);
+}
+animateStars();
+
+/* ======== Carta + Música + Texto sincronizado ======== */
+const boton = document.getElementById("mostrarCarta");
+const carta = document.getElementById("carta");
+const musica = document.getElementById("musicaFondo");
+const lyricsContainer = document.getElementById("lyricsContainer");
+
+// Frases con el segundo en que deben aparecer
+const lyrics = [
+  { time: 2, text: "Desde que te conocí, mi vida cambió…" },
+  { time: 6, text: "Cada momento contigo es un regalo…" },
+  { time: 10, text: "Eres mi estrella en la noche…" },
+  { time: 14, text: "Y hoy quiero decirte cuánto te amo." }
+];
+
+let linesElements = [];
+
+boton.addEventListener("click", () => {
+  const isVisible = carta.style.display === "block";
+  carta.style.display = isVisible ? "none" : "block";
+
+  if (!isVisible) {
+    // Prepara las líneas invisibles
+    lyricsContainer.innerHTML = "";
+    linesElements = lyrics.map(line => {
+      const div = document.createElement("div");
+      div.textContent = line.text;
+      div.className = "linea";
+      lyricsContainer.appendChild(div);
+      return div;
+    });
+    musica.currentTime = 0;
+    musica.play();
+    requestAnimationFrame(updateLyrics);
+  } else {
+    musica.pause();
+    musica.currentTime = 0;
+  }
+});
+
+function updateLyrics() {
+  const current = musica.currentTime;
+  lyrics.forEach((line, index) => {
+    if (current >= line.time) {
+      linesElements[index].classList.add("visible");
+    }
+  });
+  if (!musica.paused) requestAnimationFrame(updateLyrics);
+}
+</script>
+</body>
+</html>
